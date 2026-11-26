@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>دار جدة للتحف والنفائس | المقتنيات النادرة</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Tajawal', sans-serif;
+      background-color: #0e0c0a;
+      color: #f3ece0;
+    }
+    .font-amiri {
+      font-family: 'Amiri', serif;
+    }
+    .gold-gradient {
+      background: linear-gradient(135deg, #d4af37 0%, #f3e5ab 50%, #aa7c11 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .card-antique {
+      background: linear-gradient(180deg, #1a1612 0%, #120f0c 100%);
+      border: 1px solid rgba(212, 175, 55, 0.22);
+      transition: all 0.3s ease;
+    }
+    .card-antique:hover {
+      border-color: rgba(212, 175, 55, 0.65);
+      transform: translateY(-4px);
+      box-shadow: 0 12px 30px -10px rgba(212, 175, 55, 0.2);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- الشريط العلوي -->
+  <header class="sticky top-0 z-40 bg-[#0e0c0a]/95 backdrop-blur border-b border-amber-500/20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full border border-amber-500/50 flex items-center justify-center bg-amber-500/10 text-amber-400 font-amiri text-xl font-bold">
+          ج
+        </div>
+        <div>
+          <h1 class="font-amiri text-2xl sm:text-3xl font-bold gold-gradient leading-none">دار جدة للتحف والنفائس</h1>
+          <p class="text-xs text-stone-400 mt-1">مقتنيات نادرة • نوادر تراثية • قطع متحفية</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button id="btnAdminLogin" onclick="openLoginModal()" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium border border-amber-500/40 text-amber-300 hover:bg-amber-500/10 transition">
+          دخول الإدارة
+        </button>
+        <div id="adminControls" class="hidden flex items-center gap-2">
+          <button onclick="openAddModal()" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold bg-amber-500 text-stone-950 hover:bg-amber-400 transition">
+            + إضافة تحفة
+          </button>
+          <button onclick="logoutAdmin()" class="px-3 py-2 rounded-lg text-xs sm:text-sm border border-stone-700 text-stone-300 hover:bg-stone-800 transition">
+            خروج
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- القسم الترحيبي والبحث -->
+  <section class="py-10 px-4 border-b border-amber-500/10 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-amber-900/15 via-transparent to-transparent">
+    <div class="max-w-4xl mx-auto text-center">
+      <span class="inline-block px-3 py-1 rounded-full text-xs border border-amber-500/30 bg-amber-500/10 text-amber-300 mb-3">
+        عروس البحر الأحمر • جدة التاريخية
+      </span>
+      <h2 class="font-amiri text-3xl sm:text-5xl font-bold text-stone-100 mb-4">
+        نوادر الزمن الجميل وكنوز التراث الأصيل
+      </h2>
+      <p class="text-stone-400 text-sm sm:text-base max-w-2xl mx-auto mb-7">
+        تشكيلة منتقاة بعناية من التحف النادرة، العملات القديمة، السيوف والخناجر، الساعات الكلاسيكية، والمخطوطات التراثية.
+      </p>
+
+      <!-- البحث والتصفية -->
+      <div class="flex flex-col sm:flex-row gap-3 max-w-2xl mx-auto">
+        <input id="searchInput" type="text" oninput="renderItems()" placeholder="ابحث باسم التحفة أو الوصف..." class="flex-1 px-4 py-3 rounded-xl bg-[#181410] border border-amber-500/25 text-stone-100 placeholder-stone-500 focus:outline-none focus:border-amber-400" />
+        <select id="categoryFilter" onchange="renderItems()" class="px-4 py-3 rounded-xl bg-[#181410] border border-amber-500/25 text-stone-200 focus:outline-none focus:border-amber-400">
+          <option value="الكل">جميع التصنيفات</option>
+          <option value="تحف تراثية">تحف تراثية</option>
+          <option value="عملات وطوابع">عملات وطوابع</option>
+          <option value="أسلحة تقليدية">أسلحة تقليدية</option>
+          <option value="ساعات ومجوهرات">ساعات ومجوهرات</option>
+          <option value="مخطوطات وكتب">مخطوطات وكتب</option>
+          <option value="أخرى">أخرى</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <!-- شريط أدوات المدير السريعة -->
+  <div id="adminBanner" class="hidden bg-amber-500/10 border-b border-amber-500/25 px-4 py-3">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm">
+      <span class="text-amber-300 font-medium">وضع الإدارة مفعل — يمكنك إضافة، تعديل، أو حذف القطع مباشرة.</span>
+      <button onclick="seedSampleItems()" class="px-3 py-1.5 rounded-lg bg-stone-800 border border-amber-500/30 text-amber-200 hover:bg-stone-700 transition">
+        إضافة 3 قطع تجريبية للمعاينة
+      </button>
+    </div>
+  </div>
+
+  <!-- معرض التحف -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-10">
+    <div id="loadingState" class="text-center py-20 text-amber-400">
+      جاري تحميل المقتنيات...
+    </div>
+
+    <div id="emptyState" class="hidden text-center py-20">
+      <p class="font-amiri text-2xl text-stone-300 mb-2">لا توجد قطع معروضة حالياً</p>
+      <p class="text-sm text-stone-500">سجّل دخولك كمدير لإضافة أول قطعة تحفة إلى المعرض.</p>
+    </div>
+
+    <div id="itemsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+  </main>
+
+  <!-- التذييل -->
+  <footer class="border-t border-amber-500/15 py-6 px-4 text-center text-xs text-stone-500">
+    <p>© <span id="year"></span> دار جدة للتحف والنفائس — جميع الحقوق محفوظة</p>
+  </footer>
+
+  <!-- نافذة تسجيل دخول الإدارة -->
+  <div id="loginModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#181410] border border-amber-500/30 rounded-2xl max-w-md w-full p-6">
+      <div class="flex items-center justify-between mb-5">
+        <h3 class="font-amiri text-2xl font-bold text-amber-300">تسجيل دخول الإدارة</h3>
+        <button onclick="closeLoginModal()" class="text-stone-400 hover:text-white text-xl">&times;</button>
+      </div>
+      <form onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs text-stone-400 mb-1">البريد الإلكتروني</label>
+          <input id="loginEmail" type="email" required placeholder="admin@example.com" class="w-full px-3.5 py-2.5 rounded-xl bg-[#0e0c0a] border border-stone-700 text-stone-100 focus:outline-none focus:border-amber-400" />
+        </div>
+        <div>
+          <label class="block text-xs text-stone-400 mb-1">كلمة المرور</label>
+          <input id="loginPassword" type="password" required placeholder="••••••••" class="w-full px-3.5 py-2.5 rounded-xl bg-[#0e0c0a] border border-stone-700 text-stone-100 focus:outline-none focus:border-amber-400" />
+        </div>
+        <p id="loginError" class="hidden text-xs text-red-400"></p>
+        <button type="submit" id="loginSubmitBtn" class="w-full py-3 rounded-xl font-bold bg-amber-500 text-stone-950 hover:bg-amber-400 transition">
+          دخول
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- نافذة إضافة / تعديل تحفة -->
+  <div id="itemModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-[#181410] border border-amber-500/30 rounded-2xl max-w-lg w-full p-6 my-8">
+      <div class="flex items-center justify-between mb-5">
+        <h3 id="itemModalTitle" class="font-amiri text-2xl font-bold text-amber-300">إضافة تحفة جديدة</h3>
+        <button onclick="closeItemModal()" class="text-stone-400 hover:text-white text-xl">&times;</button>
+      </div>
+      <form onsubmit="handleSaveItem(event)" class="space-y-4">
+        <input type="hidden" id="editItemId" />
+        <div>
+          <label class="block text-xs text-stone-400 mb-1">اسم القطعة *</label>
+          <input id="itemTitle" type="text" required placeholder="مثال: دلة رسلان نحاسية أثرية" class="w-full px-3.5 py-2.5 rounded-xl bg-[#0e0c0a] border border-stone-700 text-stone-100 focus:outline-none focus:border-amber-400" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-stone-400 mb-1">التصنيف</label>
+            <select id="itemCategory" class="w-full px-3.5 py-2.5 rounded-xl bg-[#0e0c0a] border border-stone-700 text-stone-100 focus:outline-none focus:border-amber-400">
+              <option value="تحف تراثية">تحف تراثية</option>
+              <option value="عملات وطوابع">عملات وطوابع</option>
+              <option value="أسلحة تقليدية">أسلحة تقليدية</option>
+              <option value="ساعات ومجوهرات">ساعات ومجوهرات</option>
+              <option value="مخطوطات وكتب">مخطوطات وكتب</option>
+              <option value="أخرى">أخرى</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-stone-400 mb-1">الحالة</label>
+            <select id="itemStatus" class="w-full px-3.5 py-2.5 rounded-xl bg-[#0e0c0a] border border-stone-700 text-stone-100 focus:outline-none focus:border-amber-400">
+              <option value="متاح">متاح</option>
+              <option value="محجوز">محجوز</option>
+              <option value="مباع">مباع</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-stone-400 mb-1">السعر (ريال سعودي - اختياري)</label>
+            <input id="itemPrice" type="number" step="any" placeholder="على السوم" class="w-full px-3.5 py-2.5 rounded-xl bg-[#0e0c0a] border border-stone-700 text-stone-100 focus:outline-none focus:border-amber-400" />
+          </div>
+          <div>
+            <label class="block text-xs text-stone-400 mb-1">العصر / السنة التقديرية</label>
+            <input id="itemEra" type="text" placeholder="مثال: 1350 هـ" class="w-full px-3.5 py-2.5 rounded-xl bg-[#0e0c0a] border border-stone-700 text-stone-100 focus:outline-none focus:border-amber-400" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs text-stone-400 mb-1">صورة القطعة (من الجوال أو رابط مباشر)</label>
+          <input id="itemImageFile" type="file" accept="image/*" class="w-full text-xs text-stone-300 file:ml-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-amber-500/20 file:text-amber-300 hover:file:bg-amber-500/30 mb-2" />
+          <input id="itemImageUrl" type="url" placeholder="أو الصق رابط الصورة هنا..." class="w-full px-3.5 py-2 rounded-xl bg-[#0e0c0a] border border-stone-700 text-xs text-stone-300 focus:outline-none focus:border-amber-400" />
+        </div>
+
+        <div>
+          <label class="block text-xs text-stone-400 mb-1">الوصف والتفاصيل</label>
+          <textarea id="itemDescription" rows="3" placeholder="اذكر تفاصيل القطعة، خامتها، وحالتها..." class="w-full px-3.5 py-2.5 rounded-xl bg-[#0e0c0a] border border-stone-700 text-stone-100 focus:outline-none focus:border-amber-400"></textarea>
+        </div>
+
+        <p id="itemSaveError" class="hidden text-xs text-red-400"></p>
+
+        <button type="submit" id="saveItemBtn" class="w-full py-3 rounded-xl font-bold bg-amber-500 text-stone-950 hover:bg-amber-400 transition">
+          حفظ القطعة
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- نافذة تفاصيل القطعة -->
+  <div id="detailsModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-[#181410] border border-amber-500/30 rounded-2xl max-w-2xl w-full overflow-hidden my-8">
+      <div class="relative">
+        <img id="detailImg" src="" alt="" class="w-full max-h-96 object-cover bg-stone-900" />
+        <button onclick="closeDetailsModal()" class="absolute top-3 left-3 w-9 h-9 rounded-full bg-black/70 text-white flex items-center justify-center text-xl hover:bg-black">&times;</button>
+      </div>
+      <div class="p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <span id="detailCategory" class="px-3 py-1 rounded-full text-xs bg-amber-500/15 text-amber-300 border border-amber-500/30"></span>
+          <span id="detailStatus" class="px-3 py-1 rounded-full text-xs font-bold"></span>
+        </div>
+        <h3 id="detailTitle" class="font-amiri text-3xl font-bold text-stone-100 mb-2"></h3>
+        <p id="detailEra" class="text-xs text-amber-400/90 mb-4"></p>
+        <p id="detailDescription" class="text-stone-300 text-sm leading-relaxed whitespace-pre-line mb-6"></p>
+        <div class="flex items-center justify-between pt-4 border-t border-stone-800">
+          <div>
+            <span class="text-xs text-stone-400 block">السعر</span>
+            <span id="detailPrice" class="text-xl font-bold text-amber-400"></span>
+          </div>
+          <a id="detailWhatsapp" href="#" target="_blank" class="px-5 py-2.5 rounded-xl font-bold text-sm bg-emerald-600 text-white hover:bg-emerald-500 transition">
+            استفسر عبر واتساب
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://kocozhcvvzzgsvlxyjwr.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtvY296aGN2dnp6Z3N2bHh5andyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE4ODIxMjksImV4cCI6MjA4NzQ1ODEyOX0.6oG_4s2hH1vI_8lV3N4v-T1g_7B1a9J5X8w-P3q_9R0';
+    const WHATSAPP_NUMBER = '966500000000';
+
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let allItems = [];
+    let currentUser = null;
+
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    async function init() {
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      updateAuthUI(session?.user || null);
+
+      supabaseClient.auth.onAuthStateChange((_event, session) => {
+        updateAuthUI(session?.user || null);
+      });
+
+      await fetchItems();
+    }
+
+    function updateAuthUI(user) {
+      currentUser = user;
+      const loginBtn = document.getElementById('btnAdminLogin');
+      const adminControls = document.getElementById('adminControls');
+      const adminBanner = document.getElementById('adminBanner');
+
+      if (user) {
+        loginBtn.classList.add('hidden');
+        adminControls.classList.remove('hidden');
+        adminBanner.classList.remove('hidden');
+      } else {
+        loginBtn.classList.remove('hidden');
+        adminControls.classList.add('hidden');
+        adminBanner.classList.add('hidden');
+      }
+      renderItems();
+    }
+
+    async function fetchItems() {
+      document.getElementById('loadingState').classList.remove('hidden');
+      const { data, error } = await supabaseClient
+        .from('antiques')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      document.getElementById('loadingState').classList.add('hidden');
+
+      if (error) {
+        console.error('Error fetching items:', error);
+        return;
+      }
+
+      allItems = data || [];
+      renderItems();
+    }
+
+    function renderItems() {
+      const grid = document.getElementById('itemsGrid');
+      const emptyState = document.getElementById('emptyState');
+      const query = document.getElementById('searchInput').value.trim().toLowerCase();
+      const category = document.getElementById('categoryFilter').value;
+
+      const filtered = allItems.filter(item => {
+        const matchesCat = category === 'الكل' || item.category === category;
+        const matchesQuery = !query ||
+          (item.title && item.title.toLowerCase().includes(query)) ||
+          (item.description && item.description.toLowerCase().includes(query));
+        return matchesCat && matchesQuery;
+      });
+
+      grid.innerHTML = '';
+
+      if (filtered.length === 0) {
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+
+      filtered.forEach(item => {
+        const statusBadge = item.status === 'مباع'
+          ? 'bg-red-500/20 text-red-300 border-red-500/30'
+          : item.status === 'محجوز'
+          ? 'bg-amber-500/20 text-amber-300 border-amber-500/30'
+          : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30';
+
+        const priceText = item.price ? `${Number(item.price).toLocaleString()} ر.س` : 'على السوم';
+        const imgUrl = item.image_url || 'https://images.unsplash.com/photo-1584285405429-136bf988919c?auto=format&fit=crop&w=800&q=80';
+
+        const card = document.createElement('div');
+        card.className = 'card-antique rounded-2xl overflow-hidden flex flex-col';
+        card.innerHTML = `
+          <div class="relative h-60 bg-stone-900 cursor-pointer overflow-hidden" onclick='openDetailsModal(${JSON.stringify(item).replace(/'/g, "&#39;")})'>
+            <img src="${imgUrl}" alt="${item.title}" class="w-full h-full object-cover hover:scale-105 transition duration-500" />
+            <span class="absolute top-3 right-3 px-2.5 py-1 rounded-full text-xs border backdrop-blur-md ${statusBadge}">
+              ${item.status || 'متاح'}
+            </span>
+            <span class="absolute bottom-3 right-3 px-2.5 py-1 rounded-lg text-xs bg-black/70 text-amber-300 border border-amber-500/20">
+              ${item.category || 'تحف تراثية'}
+            </span>
+          </div>
+          <div class="p-5 flex-1 flex flex-col justify-between">
+            <div>
+              <h3 class="font-amiri text-2xl font-bold text-stone-100 mb-1 cursor-pointer hover:text-amber-300" onclick='openDetailsModal(${JSON.stringify(item).replace(/'/g, "&#39;")})'>
+                ${item.title}
+              </h3>
+              ${item.era ? `<p class="text-xs text-amber-400/80 mb-2">العصر / الحقبة: ${item.era}</p>` : ''}
+              <p class="text-stone-400 text-sm line-clamp-2 mb-4">${item.description || ''}</p>
+            </div>
+
+            <div class="pt-4 border-t border-stone-800/80 flex items-center justify-between gap-2">
+              <span class="font-bold text-amber-400 text-base">${priceText}</span>
+              <div class="flex items-center gap-2">
+                ${currentUser ? `
+                  <button onclick='openEditModal(${JSON.stringify(item).replace(/'/g, "&#39;")})' class="px-2.5 py-1.5 rounded-lg text-xs bg-stone-800 text-amber-300 hover:bg-stone-700">تعديل</button>
+                  <button onclick="deleteItem('${item.id}')" class="px-2.5 py-1.5 rounded-lg text-xs bg-red-950/70 text-red-300 hover:bg-red-900">حذف</button>
+                ` : `
+                  <button onclick='openDetailsModal(${JSON.stringify(item).replace(/'/g, "&#39;")})' class="px-3.5 py-1.5 rounded-lg text-xs font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30 hover:bg-amber-500 hover:text-stone-950 transition">
+                    التفاصيل
+                  </button>
+                `}
+              </div>
+            </div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function openLoginModal() {
+      document.getElementById('loginModal').classList.remove('hidden');
+    }
+    function closeLoginModal() {
+      document.getElementById('loginModal').classList.add('hidden');
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPassword').value;
+      const errEl = document.getElementById('loginError');
+      const btn = document.getElementById('loginSubmitBtn');
+
+      errEl.classList.add('hidden');
+      btn.textContent = 'جاري الدخول...';
+      btn.disabled = true;
+
+      const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+
+      btn.textContent = 'دخول';
+      btn.disabled = false;
+
+      if (error) {
+        errEl.textContent = 'بيانات الدخول غير صحيحة: ' + error.message;
+        errEl.classList.remove('hidden');
+      } else {
+        closeLoginModal();
+      }
+    }
+
+    async function logoutAdmin() {
+      await supabaseClient.auth.signOut();
+    }
+
+    function openAddModal() {
+      document.getElementById('itemModalTitle').textContent = 'إضافة تحفة جديدة';
+      document.getElementById('editItemId').value = '';
+      document.getElementById('itemTitle').value = '';
+      document.getElementById('itemCategory').value = 'تحف تراثية';
+      document.getElementById('itemStatus').value = 'متاح';
+      document.getElementById('itemPrice').value = '';
+      document.getElementById('itemEra').value = '';
+      document.getElementById('itemImageFile').value = '';
+      document.getElementById('itemImageUrl').value = '';
+      document.getElementById('itemDescription').value = '';
+      document.getElementById('itemSaveError').classList.add('hidden');
+      document.getElementById('itemModal').classList.remove('hidden');
+    }
+
+    function openEditModal(item) {
+      document.getElementById('itemModalTitle').textContent = 'تعديل بيانات التحفة';
+      document.getElementById('editItemId').value = item.id;
+      document.getElementById('itemTitle').value = item.title || '';
+      document.getElementById('itemCategory').value = item.category || 'تحف تراثية';
+      document.getElementById('itemStatus').value = item.status || 'متاح';
+      document.getElementById('itemPrice').value = item.price || '';
+      document.getElementById('itemEra').value = item.era || '';
+      document.getElementById('itemImageFile').value = '';
+      document.getElementById('itemImageUrl').value = item.image_url || '';
+      document.getElementById('itemDescription').value = item.description || '';
+      document.getElementById('itemSaveError').classList.add('hidden');
+      document.getElementById('itemModal').classList.remove('hidden');
+    }
+
+    function closeItemModal() {
+      document.getElementById('itemModal').classList.add('hidden');
+    }
+
+    async function handleSaveItem(e) {
+      e.preventDefault();
+      const btn = document.getElementById('saveItemBtn');
+      const errEl = document.getElementById('itemSaveError');
+      errEl.classList.add('hidden');
+      btn.textContent = 'جاري الحفظ...';
+      btn.disabled = true;
+
+      try {
+        const id = document.getElementById('editItemId').value;
+        const fileInput = document.getElementById('itemImageFile');
+        let imageUrl = document.getElementById('itemImageUrl').value.trim();
+
+        if (fileInput.files && fileInput.files[0]) {
+          const file = fileInput.files[0];
+          const fileExt = file.name.split('.').pop();
+          const fileName = `${Date.now()}-${Math.random().toString(36).substring(2, 8)}.${fileExt}`;
+
+          const { error: uploadError } = await supabaseClient.storage
+            .from('antiques-images')
+            .upload(fileName, file);
+
+          if (uploadError) throw uploadError;
+
+          const { data: publicUrlData } = supabaseClient.storage
+            .from('antiques-images')
+            .getPublicUrl(fileName);
+
+          imageUrl = publicUrlData.publicUrl;
+        }
+
+        const payload = {
+          title: document.getElementById('itemTitle').value.trim(),
+          category: document.getElementById('itemCategory').value,
+          status: document.getElementById('itemStatus').value,
+          price: document.getElementById('itemPrice').value ? Number(document.getElementById('itemPrice').value) : null,
+          era: document.getElementById('itemEra').value.trim(),
+          image_url: imageUrl,
+          description: document.getElementById('itemDescription').value.trim()
+        };
+
+        if (id) {
+          const { error } = await supabaseClient.from('antiques').update(payload).eq('id', id);
+          if (error) throw error;
+        } else {
+          const { error } = await supabaseClient.from('antiques').insert([payload]);
+          if (error) throw error;
+        }
+
+        closeItemModal();
+        await fetchItems();
+      } catch (err) {
+        errEl.textContent = 'حدث خطأ أثناء الحفظ: ' + err.message;
+        errEl.classList.remove('hidden');
+      } finally {
+        btn.textContent = 'حفظ القطعة';
+        btn.disabled = false;
+      }
+    }
+
+    async function deleteItem(id) {
+      if (!confirm('هل أنت متأكد من حذف هذه القطعة نهائياً؟')) return;
+      const { error } = await supabaseClient.from('antiques').delete().eq('id', id);
+      if (!error) await fetchItems();
+    }
+
+    async function seedSampleItems() {
+      const samples = [
+        {
+          title: 'دلة بغدادية نحاسية مختومة',
+          category: 'تحف تراثية',
+          status: 'متاح',
+          price: 1450,
+          era: 'بداية القرن الرابع عشر الهجري',
+          image_url: 'https://images.unsplash.com/photo-1577083552431-6e5fd01aa342?auto=format&fit=crop&w=800&q=80',
+          description: 'دلة نحاسية أثرية ثقيلة الوزن بختم الحرفي الأصلي، بحالة ممتازة ومناسبة للمجالس التراثية.'
+        },
+        {
+          title: 'ريال فضة عربي سعودي 1354 هـ',
+          category: 'عملات وطوابع',
+          status: 'متاح',
+          price: 650,
+          era: '1354 هـ - عهد الملك عبدالعزيز',
+          image_url: 'https://images.unsplash.com/photo-1621504450181-5d356f61d307?auto=format&fit=crop&w=800&q=80',
+          description: 'عملة فضية أصلية نادرة بحالة نظيفة وتفاصيل سك واضحة جداً لهواة جمع العملات.'
+        },
+        {
+          title: 'ساعة جيب سويسرية ميكانيكية',
+          category: 'ساعات ومجوهرات',
+          status: 'محجوز',
+          price: 2200,
+          era: 'خمسينيات القرن الماضي',
+          image_url: 'https://images.unsplash.com/photo-1509048191080-d2984bad6ae5?auto=format&fit=crop&w=800&q=80',
+          description: 'ساعة جيب كلاسيكية تعمل بالتعبئة اليدوية مع غطاء منقوش وسلسلة أصلية.'
+        }
+      ];
+
+      const { error } = await supabaseClient.from('antiques').insert(samples);
+      if (!error) await fetchItems();
+    }
+
+    function openDetailsModal(item) {
+      document.getElementById('detailImg').src = item.image_url || 'https://images.unsplash.com/photo-1584285405429-136bf988919c?auto=format&fit=crop&w=800&q=80';
+      document.getElementById('detailCategory').textContent = item.category || 'تحف تراثية';
+      document.getElementById('detailTitle').textContent = item.title;
+      document.getElementById('detailEra').textContent = item.era ? `العصر / الحقبة: ${item.era}` : '';
+      document.getElementById('detailDescription').textContent = item.description || 'لا يوجد وصف إضافي.';
+      document.getElementById('detailPrice').textContent = item.price ? `${Number(item.price).toLocaleString()} ر.س` : 'على السوم';
+
+      const statusEl = document.getElementById('detailStatus');
+      statusEl.textContent = item.status || 'متاح';
+      statusEl.className = 'px-3 py-1 rounded-full text-xs font-bold ' + (
+        item.status === 'مباع' ? 'bg-red-500/20 text-red-300' :
+        item.status === 'محجوز' ? 'bg-amber-500/20 text-amber-300' :
+        'bg-emerald-500/20 text-emerald-300'
+      );
+
+      const msg = encodeURIComponent(`السلام عليكم، أستفسر عن القطعة المعروضة في دار جدة للتحف: "${item.title}"`);
+      document.getElementById('detailWhatsapp').href = `https://wa.me/${WHATSAPP_NUMBER}?text=${msg}`;
+
+      document.getElementById('detailsModal').classList.remove('hidden');
+    }
+
+    function closeDetailsModal() {
+      document.getElementById('detailsModal').classList.add('hidden');
+    }
+
+    init();
+  </script>
+</body>
+</html>
